@@ -78,6 +78,28 @@ jobs:
                   go.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
                   l.addView(t);
                   l.addView(go);
+                  TextView info = new TextView(this);
+                  info.setTextSize(16);
+                  info.setPadding(0, 60, 0, 20);
+                  int now = getSharedPreferences("p", 0).getInt("seconds", 60);
+                  info.setText("Arrastra el botón para moverlo.\n\nDuración actual: " + (now == 0 ? "siempre" : now + " segundos"));
+                  l.addView(info);
+                  int[] options = {20, 60, 300, 0};
+                  String[] names = {"20 segundos", "1 minuto", "5 minutos", "Siempre"};
+                  for (int i = 0; i < options.length; i++) {
+                      int value = options[i];
+                      Button option = new Button(this);
+                      option.setText(names[i]);
+                      option.setOnClickListener(v -> {
+                          getSharedPreferences("p", 0).edit().putInt("seconds", value).apply();
+                          recreate();
+                      });
+                      l.addView(option);
+                  }
+                  Button reset = new Button(this);
+                  reset.setText("Regresar a la esquina");
+                  reset.setOnClickListener(v -> getSharedPreferences("p", 0).edit().remove("x").remove("y").apply());
+                  l.addView(reset);
                   setContentView(l);
               }
           }
@@ -87,6 +109,7 @@ jobs:
 
           import android.accessibilityservice.AccessibilityService;
           import android.content.Intent;
+          import android.content.SharedPreferences;
           import android.content.pm.*;
           import android.graphics.PixelFormat;
           import android.os.*;
@@ -131,6 +154,7 @@ jobs:
                   view.setTextColor(-1);
                   view.setShadowLayer(6, 0, 1, 0xFF000000);
                   view.setPadding(dp(10), dp(4), dp(14), dp(8));
+                  SharedPreferences prefs = getSharedPreferences("p", 0);
                   view.setOnClickListener(v -> {
                       hide();
                       current = pkg;
@@ -142,9 +166,42 @@ jobs:
                       PixelFormat.TRANSLUCENT);
                   p.gravity = Gravity.TOP | Gravity.LEFT;
                   int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
-                  p.y = id > 0 ? getResources().getDimensionPixelSize(id) : dp(28);
+                  p.x = prefs.getInt("x", 0);
+                  p.y = prefs.getInt("y", id > 0 ? getResources().getDimensionPixelSize(id) : dp(28));
+                  int slop = ViewConfiguration.get(this).getScaledTouchSlop();
+                  view.setOnTouchListener(new View.OnTouchListener() {
+                      float startX, startY;
+                      int x, y;
+                      boolean moved;
+                      public boolean onTouch(View v, MotionEvent m) {
+                          float dx = m.getRawX() - startX, dy = m.getRawY() - startY;
+                          if (m.getAction() == MotionEvent.ACTION_DOWN) {
+                              startX = m.getRawX(); startY = m.getRawY();
+                              x = p.x; y = p.y; moved = false;
+                              handler.removeCallbacks(hide);
+                          } else if (m.getAction() == MotionEvent.ACTION_MOVE) {
+                              if (Math.abs(dx) > slop || Math.abs(dy) > slop) moved = true;
+                              if (moved && v == view) {
+                                  p.x = Math.max(0, x + (int) dx);
+                                  p.y = Math.max(0, y + (int) dy);
+                                  getSystemService(WindowManager.class).updateViewLayout(v, p);
+                              }
+                          } else {
+                              if (moved) prefs.edit().putInt("x", p.x).putInt("y", p.y).apply();
+                              else if (m.getAction() == MotionEvent.ACTION_UP) { v.performClick(); return true; }
+                              timer();
+                          }
+                          return true;
+                      }
+                  });
                   getSystemService(WindowManager.class).addView(view, p);
-                  handler.postDelayed(hide, 20000);
+                  timer();
+              }
+
+              void timer() {
+                  handler.removeCallbacks(hide);
+                  int seconds = getSharedPreferences("p", 0).getInt("seconds", 60);
+                  if (seconds > 0) handler.postDelayed(hide, seconds * 1000L);
               }
 
               void hide() {
