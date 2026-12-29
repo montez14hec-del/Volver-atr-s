@@ -1,4 +1,4 @@
-Volver · YML
+
 name: Crear Volver
 on: [push, workflow_dispatch]
 jobs:
@@ -57,13 +57,13 @@ jobs:
           EOF
           cat > app/src/main/java/mi/volver/Main.java <<'EOF'
           package mi.volver;
- 
+
           import android.app.Activity;
           import android.content.Intent;
           import android.os.Bundle;
           import android.provider.Settings;
           import android.widget.*;
- 
+
           public class Main extends Activity {
               @Override public void onCreate(Bundle b) {
                   super.onCreate(b);
@@ -84,7 +84,7 @@ jobs:
           EOF
           cat > app/src/main/java/mi/volver/Boton.java <<'EOF'
           package mi.volver;
- 
+
           import android.accessibilityservice.AccessibilityService;
           import android.content.Intent;
           import android.content.pm.*;
@@ -93,13 +93,13 @@ jobs:
           import android.view.*;
           import android.view.accessibility.AccessibilityEvent;
           import android.widget.TextView;
- 
+
           public class Boton extends AccessibilityService {
               String current;
               TextView view;
               final Handler handler = new Handler(Looper.getMainLooper());
               final Runnable hide = this::hide;
- 
+
               @Override public void onAccessibilityEvent(AccessibilityEvent e) {
                   if (e.getPackageName() == null) return;
                   String pkg = e.getPackageName().toString();
@@ -116,7 +116,7 @@ jobs:
                   current = pkg;
                   if (previous == null) hide(); else show(previous);
               }
- 
+
               void show(String pkg) {
                   hide();
                   Intent open = getPackageManager().getLaunchIntentForPackage(pkg);
@@ -146,13 +146,13 @@ jobs:
                   getSystemService(WindowManager.class).addView(view, p);
                   handler.postDelayed(hide, 20000);
               }
- 
+
               void hide() {
                   handler.removeCallbacks(hide);
                   if (view != null) getSystemService(WindowManager.class).removeView(view);
                   view = null;
               }
- 
+
               int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
               @Override public void onInterrupt() {}
               @Override public void onDestroy() { hide(); super.onDestroy(); }
