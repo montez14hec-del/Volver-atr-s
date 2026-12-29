@@ -1,4 +1,3 @@
-
 name: Crear Volver
 on: [push, workflow_dispatch]
 jobs:
@@ -96,11 +95,31 @@ jobs:
                       });
                       l.addView(option);
                   }
+                  String[] arrows = {"▲ Subir", "▼ Bajar", "◀ Izquierda", "Derecha ▶"};
+                  int[][] moves = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
+                  for (int i = 0; i < arrows.length; i++) {
+                      int[] move = moves[i];
+                      Button arrow = new Button(this);
+                      arrow.setText(arrows[i]);
+                      arrow.setOnClickListener(v -> {
+                          android.content.SharedPreferences prefs = getSharedPreferences("p", 0);
+                          int step = Math.round(4 * getResources().getDisplayMetrics().density);
+                          int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                          int start = getResources().getDimensionPixelSize(id) * 3 / 4;
+                          int x = Math.max(0, prefs.getInt("x", 0) + move[0] * step);
+                          int y = Math.max(0, prefs.getInt("y", start) + move[1] * step);
+                          prefs.edit().putInt("x", x).putInt("y", y).apply();
+                          Toast.makeText(this, "Se verá la próxima vez que salga", Toast.LENGTH_SHORT).show();
+                      });
+                      l.addView(arrow);
+                  }
                   Button reset = new Button(this);
-                  reset.setText("Regresar a la esquina");
+                  reset.setText("Regresar debajo del reloj");
                   reset.setOnClickListener(v -> getSharedPreferences("p", 0).edit().remove("x").remove("y").apply());
                   l.addView(reset);
-                  setContentView(l);
+                  ScrollView scroll = new ScrollView(this);
+                  scroll.addView(l);
+                  setContentView(scroll);
               }
           }
           EOF
@@ -153,7 +172,7 @@ jobs:
                   view.setTextSize(13);
                   view.setTextColor(-1);
                   view.setShadowLayer(6, 0, 1, 0xFF000000);
-                  view.setPadding(dp(10), dp(4), dp(14), dp(8));
+                  view.setPadding(dp(10), 0, dp(14), dp(6));
                   SharedPreferences prefs = getSharedPreferences("p", 0);
                   view.setOnClickListener(v -> {
                       hide();
@@ -162,12 +181,13 @@ jobs:
                   });
                   WindowManager.LayoutParams p = new WindowManager.LayoutParams(-2, -2,
                       WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                          | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                       PixelFormat.TRANSLUCENT);
                   p.gravity = Gravity.TOP | Gravity.LEFT;
                   int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
                   p.x = prefs.getInt("x", 0);
-                  p.y = prefs.getInt("y", id > 0 ? getResources().getDimensionPixelSize(id) : dp(28));
+                  p.y = prefs.getInt("y", (id > 0 ? getResources().getDimensionPixelSize(id) : dp(28)) * 3 / 4);
                   int slop = ViewConfiguration.get(this).getScaledTouchSlop();
                   view.setOnTouchListener(new View.OnTouchListener() {
                       float startX, startY;
